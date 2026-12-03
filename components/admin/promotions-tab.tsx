@@ -1,0 +1,8 @@
+import type { Promotion } from '@/shared/schemas';
+import type { AdminTabProps } from './types';
+
+export function PromotionsTab({ promotions, busy, mutate, setMessage }: AdminTabProps & { promotions: Promotion[] }) {
+  return (
+    <><p className="admin-note">Las promociones se guardan únicamente como borradores. No pueden activarse hasta que el checkout calcule y audite descuentos en el servidor.</p><form className="admin-form inline-form small" onSubmit={(event) => { event.preventDefault(); const formData = new FormData(event.currentTarget); const kind = String(formData.get('kind')); void mutate('/api/admin/promotions', 'POST', { name: formData.get('name'), code: formData.get('code') || null, kind, configuration: { value: Number(formData.get('value')) }, active: false }).catch((error) => setMessage(error.message)); }}><h2>Nueva promoción (borrador)</h2><input name="name" placeholder="Nombre" aria-label="Nombre de promoción" required /><input name="code" placeholder="Código opcional" aria-label="Código promocional opcional" /><select name="kind" aria-label="Tipo de promoción"><option value="percentage">Porcentaje</option><option value="fixed">Valor fijo</option><option value="bundle">Bundle</option></select><input name="value" type="number" min="0" placeholder="Valor" aria-label="Valor de promoción" required /><button disabled={busy}>Guardar borrador</button></form><div className="admin-table">{promotions.map((promotion) => <div className="admin-row" key={promotion.id}><span><b>{promotion.name}</b><small>{promotion.code ?? 'Sin código'} · {promotion.kind}</small></span><span>{String(promotion.configuration.value ?? '')}</span><span>Borrador · no aplicado</span></div>)}</div></>
+  );
+}

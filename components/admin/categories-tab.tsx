@@ -1,0 +1,8 @@
+import type { Category } from '@/shared/schemas';
+import type { AdminTabProps } from './types';
+
+export function CategoriesTab({ categories, busy, mutate, setMessage }: AdminTabProps & { categories: Category[] }) {
+  return (
+    <><form className="admin-form inline-form small" onSubmit={(event) => { event.preventDefault(); const formData = new FormData(event.currentTarget); void mutate('/api/admin/categories', 'POST', { slug: formData.get('slug'), name: formData.get('name'), description: null, active: true, sortOrder: Number(formData.get('sortOrder')) }).catch((error) => setMessage(error.message)); }}><h2>Nueva categoría</h2><input name="name" placeholder="Nombre" aria-label="Nombre de categoría" required /><input name="slug" placeholder="slug" aria-label="Identificador URL de categoría" required /><input name="sortOrder" type="number" min="0" defaultValue="0" aria-label="Orden de categoría" /><button disabled={busy}>Crear</button></form><div className="admin-table">{categories.map((category) => <div className="admin-row" key={category.id}><span><b>{category.name}</b><small>{category.slug}</small></span><span>Orden {category.sortOrder}</span><button type="button" disabled={busy} onClick={() => { const active = !category.active; if (!active && !window.confirm(`¿Desactivar la categoría ${category.name}?`)) return; void mutate(`/api/admin/categories/${category.id}`, 'PUT', { slug: category.slug, name: category.name, description: category.description ?? null, active, sortOrder: category.sortOrder }).catch((error) => setMessage(error.message)); }}>{category.active ? 'Desactivar' : 'Activar'}</button></div>)}</div></>
+  );
+}

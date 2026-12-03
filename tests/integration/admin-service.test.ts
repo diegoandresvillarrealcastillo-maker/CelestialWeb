@@ -320,9 +320,10 @@ describe('catalog management', () => {
     const updated = await admin.updatePromotion(adminAuth, created.id, { ...input, configuration: { percent: 15 } });
     expect(updated).toMatchObject({ active: false, configuration: { percent: 15 } });
 
-    // Migration 009 forbids active promotions because checkout ignores them. The
-    // panel can still send active: true and gets a raw constraint error, not a
-    // message (observation for Cycle 3: hide the switch or explain it).
+    // Migration 009 forbids active promotions because checkout ignores them. Over
+    // HTTP this is unreachable: the panel always sends active: false and the route
+    // schema (adminPromotionSchema) only accepts false. This pins the last line of
+    // defense, the database constraint itself.
     await expect(admin.updatePromotion(adminAuth, created.id, { ...input, active: true }))
       .rejects.toThrow(/promotions_disabled_until_checkout/);
 

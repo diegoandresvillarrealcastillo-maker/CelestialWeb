@@ -63,4 +63,63 @@ test('the admin confirms shipping on a new order and the buyer sees the final to
       return (await settings.json() as { settings: { bankKey: string | null } | null }).settings?.bankKey;
     }).toBe('llave-e2e');
   });
+
+  await test.step('a product price can be changed from its row', async () => {
+    await page.getByRole('button', { name: 'Productos', exact: true }).click();
+    const row = page.locator('.admin-row', { hasText: 'Vaso de hielos' });
+    await row.getByLabel('Precio de Vaso de hielos').fill('23000');
+    await row.getByRole('button', { name: 'Guardar' }).click();
+    await expect.poll(async () => {
+      const products = await page.request.get(`${E2E.apiUrl}/api/admin/products`);
+      const list = (await products.json() as { products: Array<{ name: string; priceCop: number }> }).products;
+      return list.find((product) => product.name === 'Vaso de hielos')?.priceCop;
+    }).toBe(23_000);
+  });
+
+  await test.step('an edit in progress survives switching tabs', async () => {
+    await page.locator('.admin-row', { hasText: 'Vaso de hielos' }).getByRole('button', { name: 'Editar' }).click();
+    await expect(page.getByRole('heading', { name: 'Editar: Vaso de hielos' })).toBeVisible();
+    await page.getByRole('button', { name: 'Resumen', exact: true }).click();
+    await page.getByRole('button', { name: 'Productos', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Editar: Vaso de hielos' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('heading', { name: 'Nuevo producto' })).toBeVisible();
+  });
+
+  await test.step('a category can be created and deactivated', async () => {
+    await page.getByRole('button', { name: 'Categorías', exact: true }).click();
+    await page.getByLabel('Nombre de categoría').fill('Temporada e2e');
+    await page.getByLabel('Identificador URL de categoría').fill('temporada-e2e');
+    await page.getByRole('button', { name: 'Crear' }).click();
+    const row = page.locator('.admin-row', { hasText: 'Temporada e2e' });
+    await expect(row).toBeVisible();
+    page.once('dialog', (dialog) => void dialog.accept());
+    await row.getByRole('button', { name: 'Desactivar' }).click();
+    await expect(row.getByRole('button', { name: 'Activar', exact: true })).toBeVisible();
+  });
+
+  await test.step('a promotion can only be saved as a draft', async () => {
+    await page.getByRole('button', { name: 'Promociones', exact: true }).click();
+    await expect(page.getByText('únicamente como borradores')).toBeVisible();
+    await page.getByLabel('Nombre de promoción').fill('Bienvenida e2e');
+    await page.getByLabel('Valor de promoción').fill('10');
+    await page.getByRole('button', { name: 'Guardar borrador' }).click();
+    await expect(page.locator('.admin-row', { hasText: 'Bienvenida e2e' })).toContainText('Borrador · no aplicado');
+  });
+
+  await test.step('the chosen order view survives switching tabs, and cancelling moves the order', async () => {
+    await page.getByRole('button', { name: /^Pedidos/ }).click();
+    await page.getByRole('button', { name: /^Completados/ }).click();
+    await page.getByRole('button', { name: 'Resumen', exact: true }).click();
+    await page.getByRole('button', { name: /^Pedidos/ }).click();
+    await expect(page.getByRole('button', { name: /^Completados/ })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: /^Por verificar/ }).click();
+    const block = page.locator('.admin-order-block', { hasText: `#${order.orderNumber}` });
+    page.once('dialog', (dialog) => void dialog.accept());
+    await block.getByLabel(`Estado del pedido ${order.orderNumber}`).selectOption('cancelled');
+    await expect(block).toHaveCount(0);
+    await page.getByRole('button', { name: /^Cancelados/ }).click();
+    await expect(page.locator('.admin-order-block', { hasText: `#${order.orderNumber}` })).toBeVisible();
+  });
 });
