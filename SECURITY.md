@@ -15,7 +15,8 @@ Este documento refleja los controles presentes en el código. No sustituye una a
 
 - Rol, identidad, precios, descuentos y totales se derivan en servidor. Las entradas usan Zod estricto y SQL parametrizado.
 - La API de producción debe conectarse como `celestial_app`, sin propiedad de tablas, superusuario ni `BYPASSRLS`; el proceso se niega a iniciar si detecta lo contrario.
-- RLS está forzado en tablas sensibles. Los pedidos de invitado y sus líneas se enlazan a hashes por solicitud; las políticas impiden cruzar pedidos aun con UUID conocidos.
+- RLS está habilitado (`ENABLE`, no `FORCE`) en todas las tablas con datos de la aplicación. Como el dueño de una tabla se salta RLS, la protección depende de que la API use un rol que no lo sea, y por eso el proceso se niega a iniciar si detecta lo contrario. Una prueba de integración verifica que toda tabla nueva tenga RLS o figure como excepción justificada (hoy `roles` y `schema_migrations`, de solo lectura para la API).
+- Los pedidos de invitado y sus líneas se enlazan a hashes por solicitud; las políticas impiden cruzar pedidos aun con UUID conocidos.
 - Cualquier persona que obtenga `DATABASE_URL` conserva poder directo sobre la aplicación. RLS reduce errores de consulta, pero no sustituye rotación de secretos, allowlists de red ni un gestor de secretos.
 
 ## Pedidos e idempotencia

@@ -5,6 +5,7 @@
 1. **Web Next.js / Vercel:** catálogo, carrito, checkout invitado, consulta de pedido y panel administrativo. No decide precios ni permisos.
 2. **API Express / Render:** autenticación de dos administradores, CSRF/RBAC, reglas de pedido, archivos, auditoría y adaptadores externos.
 3. **PostgreSQL + Storage / Supabase:** fuente de verdad, RLS, migraciones y objetos públicos/privados.
+4. **Contratos compartidos (`shared/`):** esquemas de zod de peticiones y respuestas, formato de pesos, UUID y JSON estable. Los usan la web (solo como tipos) y la API, y una prueba de integración comprueba que las respuestas reales los cumplen.
 
 ```text
 Navegador ──HTTPS──> Vercel (Next.js)

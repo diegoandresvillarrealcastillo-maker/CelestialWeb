@@ -26,13 +26,17 @@ Para probar el panel localmente, crea las dos cuentas con `npm run admin:provisi
 | --- | --- |
 | `npm run dev:all` | Web y API en desarrollo |
 | `npm run typecheck` / `npm run lint` | Validación estática |
-| `npm test` | Pruebas de seguridad y negocio |
+| `npm test` | Pruebas unitarias y de seguridad, sin servicios externos |
+| `npm run test:integration` | Servicios contra PostgreSQL real con el rol restringido (necesita `TEST_DATABASE_URL`) |
+| `npm run test:e2e` | Flujos de compra y administración en el navegador sobre una pila desechable (necesita `TEST_DATABASE_URL`) |
 | `npm run build` / `npm run build:api` | Builds de producción |
 | `npm run db:migrate` | Aplica migraciones serializadas con advisory lock |
 | `npm run db:seed` | Reconcilia el catálogo de 22 productos |
 | `npm run db:verify` | Prueba migraciones concurrentes, seed idempotente, RLS y restricciones en una base temporal |
 | `npm run admin:provision` | Crea o actualiza uno de los dos administradores |
 | `npm run security:audit` | Auditoría npm de nivel alto |
+
+Cómo se trabaja en el repo (ciclos, definición de hecho, capas de pruebas) está en [`docs/WORKFLOW.md`](docs/WORKFLOW.md); las decisiones técnicas, en [`docs/adr/`](docs/adr).
 
 ## Variables por plataforma
 
