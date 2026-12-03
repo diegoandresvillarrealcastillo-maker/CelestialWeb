@@ -113,9 +113,13 @@ export class PostgresOrderService implements OrderService {
       }
 
       const ids = [...new Set(input.items.map((item) => item.productId))];
+      // No row lock on purpose. Prices are copied into order_items, so an admin edit
+      // a moment later is the same as the order having been placed a moment earlier.
+      // FOR SHARE would also make PostgreSQL check the UPDATE policy on these rows
+      // (admins only) and hide every product from a guest.
       const productResult = await client.query<TrustedProduct>(
         `SELECT id, external_id, name, price_cop, price_max_cop, colors, fragrances, options, option_prices, requires_consultation
-           FROM products WHERE (id::text = ANY($1::text[]) OR external_id = ANY($1::text[])) AND active = true FOR SHARE`,
+           FROM products WHERE (id::text = ANY($1::text[]) OR external_id = ANY($1::text[])) AND active = true`,
         [ids],
       );
       if (productResult.rowCount !== ids.length) throw new HttpError(409, 'Uno o más productos ya no están disponibles.', 'PRODUCT_UNAVAILABLE');

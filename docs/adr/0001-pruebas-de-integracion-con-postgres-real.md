@@ -16,6 +16,10 @@ La seguridad de pedidos de invitado, el estado de los pedidos y la auditoría de
 
 ## Consecuencias
 
-- Al construirlo salió un bug real: `SELECT ... FOR SHARE` sobre `products` devuelve cero filas con el rol de producción, porque PostgreSQL aplica las políticas de UPDATE a las filas bloqueadas. Está fijado con `it.fails` y se arregla en el Ciclo 1.
+- Al construirlo salió un bug real: `SELECT ... FOR SHARE` sobre `products` devuelve cero filas con el rol de producción, porque PostgreSQL aplica las políticas de UPDATE a las filas bloqueadas. Se dejó fijado con `it.fails` hasta el Ciclo 1.
 - Las pruebas necesitan un PostgreSQL local y son más lentas que las unitarias, aunque la suite completa sigue en segundos.
-- Mientras ese bug exista, las pruebas que crean pedidos lo hacen con el pool de dueño (marcado con `TODO(cycle-1)`). Las lecturas, los comprobantes y el panel sí corren con el rol restringido.
+- Mientras ese bug existió, las pruebas que crean pedidos usaron el pool de dueño como rodeo. Las lecturas, los comprobantes y el panel siempre corrieron con el rol restringido.
+
+## Actualización (Ciclo 1)
+
+El bug está corregido: `create()` ya no bloquea las filas de `products` (los precios se copian a `order_items`, así que una edición posterior equivale a que el pedido se hubiera hecho un instante antes). El rodeo desapareció y todos los servicios se prueban con el rol restringido. Dos pruebas lo protegen: una crea un pedido de invitado con ese rol y otra comprueba que el rol del arnés pasa `assertProductionDatabaseSecurity` mientras el pool de dueño lo rechaza.

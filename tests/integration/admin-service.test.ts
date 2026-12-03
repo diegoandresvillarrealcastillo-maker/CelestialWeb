@@ -19,7 +19,7 @@ import { stubStorage } from './helpers/storage-stub.js';
 
 let db: TestDatabase;
 let admin: PostgresAdminService;
-/** Owner-connection order service, used only to arrange orders (see order-service.test.ts). */
+/** Guest-facing order service, used to arrange orders. */
 let arrange: PostgresOrderService;
 /** Guest-facing service on the production role, used to upload receipts. */
 let guest: PostgresOrderService;
@@ -28,7 +28,7 @@ let adminAuth: AuthContext;
 beforeAll(async () => {
   db = await createTestDatabase();
   admin = new PostgresAdminService(db.appPool, db.env);
-  arrange = new PostgresOrderService(db.ownerPool, db.env);
+  arrange = new PostgresOrderService(db.appPool, db.env);
   guest = new PostgresOrderService(db.appPool, db.env);
   adminAuth = await createAdminAuth(db.ownerPool);
 });

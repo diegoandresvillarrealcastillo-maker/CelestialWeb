@@ -28,8 +28,7 @@ let adminAuth: AuthContext;
 beforeAll(async () => {
   db = await createTestDatabase();
   admin = new PostgresAdminService(db.appPool, db.env);
-  // Owner connection for order creation: see the known bug in order-service.test.ts.
-  arrange = new PostgresOrderService(db.ownerPool, db.env);
+  arrange = new PostgresOrderService(db.appPool, db.env);
   guest = new PostgresOrderService(db.appPool, db.env);
   adminAuth = await createAdminAuth(db.ownerPool);
 });

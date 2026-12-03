@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { withAuthContext } from '../../server/database/pool.js';
+import { assertProductionDatabaseSecurity } from '../../server/database/production-checks.js';
 import { createAdminAuth, createTestDatabase, type TestDatabase } from './helpers/test-database.js';
 
 /**
@@ -58,6 +59,21 @@ describe('test database harness', () => {
   it('keeps the tables exempt from RLS read-only for the app role', async () => {
     await expect(db.appPool.query("INSERT INTO roles (name) VALUES ('intruder')")).rejects.toThrow(/permission denied/);
     await expect(db.appPool.query("INSERT INTO schema_migrations (filename) VALUES ('intruder')")).rejects.toThrow(/permission denied/);
+  });
+
+  it('uses a role that passes the startup check the real API runs in production', async () => {
+    // Proves "we test with the production role" instead of assuming it: the
+    // owner connection must be refused and the restricted one accepted.
+    const strict = await createTestDatabase();
+    try {
+      await createAdminAuth(strict.ownerPool);
+      await createAdminAuth(strict.ownerPool);
+      const production = { ...strict.env, NODE_ENV: 'production' as const, EXPECTED_ADMIN_COUNT: 2 };
+      await expect(assertProductionDatabaseSecurity(strict.appPool, production)).resolves.toBeUndefined();
+      await expect(assertProductionDatabaseSecurity(strict.ownerPool, production)).rejects.toThrow(/non-owner/);
+    } finally {
+      await strict.close();
+    }
   });
 
   it('hides rows without a request context and reveals them to an admin', async () => {

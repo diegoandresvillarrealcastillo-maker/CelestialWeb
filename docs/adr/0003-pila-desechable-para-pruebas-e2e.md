@@ -15,6 +15,6 @@ Los flujos que más importan (un invitado que compra, la administradora que conf
 
 ## Consecuencias
 
-- La API del e2e se conecta como dueño de la base, porque con el rol de producción el checkout falla hoy (ver ADR 0001). Está marcado con `TODO(cycle-1)` en `scripts/e2e-stack.ts`.
+- La API del e2e se conecta con el rol restringido, igual que en producción (`database.urls.app`). Así la compra de un invitado cruza las mismas políticas RLS que en el sitio real. Al principio se conectaba como dueño por el bug de `FOR SHARE` descrito en el ADR 0001, corregido en el Ciclo 1.
 - Se usa `next dev` y no un build de producción. Un build exigiría tener la API y la base listas antes de compilar, porque la portada se prerenderiza con datos de la API. Conviene revisarlo en el Ciclo 4.
 - La subida de comprobantes no se prueba en e2e (no hay almacenamiento real); la cubren las pruebas de integración con `fetch` simulado.

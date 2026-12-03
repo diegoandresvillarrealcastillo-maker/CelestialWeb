@@ -54,7 +54,7 @@ La primera vez que corras e2e en tu máquina necesitas el navegador: `npx playwr
 
 ## Bugs conocidos y `it.fails`
 
-Cuando una prueba descubre un bug que no toca arreglar en ese momento, se deja escrita con `it.fails` y un comentario que dice qué pasa y en qué ciclo se arregla. La prueba pasa mientras el bug exista y se pone roja cuando alguien lo arregle, que es la señal para quitar el `.fails` y retirar el rodeo asociado. Los bugs pendientes hoy están en `tests/database-pool.test.ts`, `tests/integration/order-service.test.ts` y `tests/integration/admin-service.test.ts`.
+Cuando una prueba descubre un bug que no toca arreglar en ese momento, se deja escrita con `it.fails` y un comentario que dice qué pasa y en qué ciclo se arregla. La prueba pasa mientras el bug exista y se pone roja cuando alguien lo arregle, que es la señal para quitar el `.fails` y retirar el rodeo asociado. Los bugs pendientes hoy están en `tests/database-pool.test.ts` y `tests/integration/admin-service.test.ts`.
 
 ## Contratos compartidos
 

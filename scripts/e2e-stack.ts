@@ -12,9 +12,7 @@ import { E2E } from '../e2e/config.js';
  *
  * Requires TEST_DATABASE_URL, like the integration tests.
  *
- * TODO(cycle-1): the API connects as the database owner because checkout is
- * broken under the production role (see tests/integration/order-service.test.ts).
- * Switch to `database.urls.app` once that bug is fixed.
+ * The API connects with the restricted role (database.urls.app), like production.
  */
 
 const children: ChildProcess[] = [];
@@ -74,7 +72,7 @@ try {
   start('api', ['--import', 'tsx', 'server/server.ts'], {
     NODE_ENV: 'test',
     PORT: String(E2E.apiPort),
-    DATABASE_URL: database.urls.owner,
+    DATABASE_URL: database.urls.app,
     DATABASE_SSL: 'false',
     IP_HASH_SECRET: 'e'.repeat(32),
     ORDER_TOKEN_SECRET: 'o'.repeat(32),
