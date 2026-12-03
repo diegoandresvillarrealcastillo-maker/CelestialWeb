@@ -7,7 +7,7 @@ Estado a 2026-12-03. El flujo de trabajo está en `docs/WORKFLOW.md` y las decis
 - **Pagos:** no habrá pasarela. El cliente transfiere, carga el comprobante y eso avisa al administrador, que aprueba el pago o contacta al cliente si ve algo irregular. No se integra Wompi, PayU ni similares.
 - **Pedidos reales:** todavía no ha entrado ninguno. Por eso no hay pedidos que migrar ni datos de clientes que proteger de un cambio de esquema, pero tampoco hay evidencia de uso real del flujo (ver el bug de checkout del Ciclo 1).
 - **Dominio:** se usará `vsdc.app`, administrado con Cloudflare. Se deja para el final (Ciclo 5).
-- **Staging:** aprobado (ADR 0004). Todavía no se ha creado nada.
+- **Staging:** aprobado (ADR 0004). La base de datos está creada; faltan Render y Vercel (`docs/STAGING.md`).
 - **Estilo:** CSS propio. No se introduce Tailwind.
 
 ## Ciclos
@@ -16,7 +16,7 @@ Estado a 2026-12-03. El flujo de trabajo está en `docs/WORKFLOW.md` y las decis
 
 **Ciclo 1, estabilizar. Casi terminado.**
 - Hecho: el checkout fallaba para cualquier invitado con el rol de producción (`FOR SHARE`); un error de una conexión inactiva tumbaba la API; volver a correr el seed revertía las ediciones del panel. Cada uno tiene su prueba.
-- Falta: preparar el entorno de staging (ver abajo).
+- Staging: la base de Supabase ya existe y está verificada contra el repo. Faltan el servicio de Render y las variables Preview de Vercel, que dependen de secretos de quien administra las cuentas (`docs/STAGING.md`).
 
 **Ciclo 2, pedidos y pagos.**
 - Al cargar un comprobante, avisar al administrador. Hoy el panel solo detecta pedidos nuevos cada 30 segundos y no distingue "comprobante recién subido".
@@ -36,4 +36,5 @@ Estado a 2026-12-03. El flujo de trabajo está en `docs/WORKFLOW.md` y las decis
 
 ## Pendiente de decidir
 
+- **Migración 006 en Supabase.** Falla al aplicarse sobre una base nueva porque un rol sin superusuario no puede ejecutar `ALTER ROLE … NOSUPERUSER` en PostgreSQL 16 o posterior. Propuesta y alternativa en `docs/STAGING.md`.
 - **Dónde corre la API.** Mantener Express en Render (plan gratuito, que se duerme) o mover los endpoints a Route Handlers de Next en Vercel. Afecta al Ciclo 2, porque el aviso de comprobante conviene que no dependa de una API dormida.

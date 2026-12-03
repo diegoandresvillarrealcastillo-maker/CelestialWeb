@@ -19,4 +19,8 @@ Hoy hay un solo entorno real (Vercel, Render y Supabase de producción) y el des
 
 ## Aprobación y estado
 
-Quien administra las cuentas aprobó el entorno de staging el 2026-12-03. Todavía no se ha creado ninguna infraestructura. El primer paso es comprobar, sin crear nada, qué permiten los planes actuales de Supabase, Render y Vercel y qué costaría cada pieza; cualquier recurso que tenga costo se confirma antes de crearlo.
+Quien administra las cuentas aprobó el entorno de staging el 2026-12-03 y habilitó una organización de Supabase con cupo para crearlo.
+
+- Creado: proyecto de Supabase `celestialweb-staging` (plan gratuito), con esquema y catálogo verificados contra el repo. Detalles en `docs/STAGING.md`.
+- Sin crear: el servicio de Render y las variables Preview de Vercel. Necesitan secretos y cuentas que debe aportar quien las administra; los pasos están en `docs/STAGING.md`.
+- Cualquier recurso que tenga costo se confirma antes de crearlo.
