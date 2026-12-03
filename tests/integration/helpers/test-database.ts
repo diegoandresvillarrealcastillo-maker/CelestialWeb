@@ -82,8 +82,15 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   const appPool = createPool(serviceEnv(appUrl.toString()));
 
   const dropDatabase = async () => {
-    await adminPool.query('SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()', [name]);
-    await adminPool.query(`DROP DATABASE IF EXISTS "${name}"`);
+    // pool.end() resolves before the sockets are really closed. Terminating
+    // sessions that are still shutting down makes the client emit an unhandled
+    // 'error', so wait for them to disappear and keep FORCE only as a safety net.
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const open = await adminPool.query<{ n: number }>('SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1', [name]);
+      if (open.rows[0].n === 0) break;
+      await new Promise((resolveWait) => setTimeout(resolveWait, 50));
+    }
+    await adminPool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
     await adminPool.end();
   };
 
