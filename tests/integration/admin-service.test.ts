@@ -13,8 +13,7 @@ import { stubStorage } from './helpers/storage-stub.js';
 /**
  * Characterization tests for PostgresAdminService: the order state machine,
  * shipping and payment decisions, catalog edits and the audit trail, run against
- * a real database with the production role. Behavior we already know is wrong is
- * marked with `it.fails` and tracked for Cycle 1.
+ * a real database with the production role.
  */
 
 let db: TestDatabase;
@@ -330,11 +329,9 @@ describe('catalog management', () => {
     expect(await rejection(admin.updatePromotion(adminAuth, randomUUID(), { ...input }))).toMatchObject({ status: 404 });
   });
 
-  // Known bug, planned for Cycle 1. The catalog seed upserts every field, so
-  // running it again (as the deploy docs suggest) silently reverts prices and
-  // texts the admin changed from the panel. Fix: seed only inserts missing rows.
-  // When it lands this test starts failing: delete `.fails`.
-  it.fails('keeps admin edits when the catalog seed runs again', async () => {
+  // Regression: the seed used to upsert every field, so running it again (as the
+  // deploy docs suggest) silently reverted prices the admin changed in the panel.
+  it('keeps admin edits when the catalog seed runs again', async () => {
     const id = await productId('aromatica-150');
     await admin.updateProduct(adminAuth, id, { priceCop: 31_000 });
     await seedCatalog(db.ownerPool);

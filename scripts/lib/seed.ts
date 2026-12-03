@@ -7,9 +7,15 @@ const categorySlugs: Record<string, string> = {
   Recordatorios: 'recordatorios', Navidad: 'navidad',
 };
 
-/** Reconciles the reference catalog from data/catalog.ts. Returns the number of products processed. */
+/**
+ * Inserts the products of data/catalog.ts that are not in the database yet, with
+ * their category and gallery, and returns how many it inserted. Products that
+ * already exist are left exactly as they are: after the first run the admin panel
+ * is the source of truth, and running the seed again must not revert its edits.
+ */
 export async function seedCatalog(pool: Pool): Promise<number> {
-  await inTransaction(pool, async (client) => {
+  return inTransaction(pool, async (client) => {
+    let inserted = 0;
     for (const product of products) {
       const result = await client.query<{ id: string }>(
         `INSERT INTO products (
@@ -17,16 +23,7 @@ export async function seedCatalog(pool: Pool): Promise<number> {
           dimensions, weight, colors, fragrances, options, option_prices, features, availability, collection,
           source_catalog, source_page, featured, popular, reference_image, requires_consultation
         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,$13::jsonb,$14::jsonb,$15::jsonb,$16,$17,$18,$19,$20,$21,$22,$23)
-        ON CONFLICT (external_id) DO UPDATE SET
-          slug = EXCLUDED.slug, name = EXCLUDED.name, description = EXCLUDED.description,
-          price_cop = EXCLUDED.price_cop, price_max_cop = EXCLUDED.price_max_cop,
-          price_label = EXCLUDED.price_label, image_path = EXCLUDED.image_path,
-          dimensions = EXCLUDED.dimensions, weight = EXCLUDED.weight, colors = EXCLUDED.colors,
-          fragrances = EXCLUDED.fragrances, options = EXCLUDED.options, option_prices = EXCLUDED.option_prices, features = EXCLUDED.features,
-          availability = EXCLUDED.availability, collection = EXCLUDED.collection,
-          source_catalog = EXCLUDED.source_catalog, source_page = EXCLUDED.source_page,
-          featured = EXCLUDED.featured, popular = EXCLUDED.popular, reference_image = EXCLUDED.reference_image,
-          requires_consultation = EXCLUDED.requires_consultation
+        ON CONFLICT (external_id) DO NOTHING
         RETURNING id`,
         [
           product.id, product.slug, product.name, product.description, product.priceCop,
@@ -38,14 +35,14 @@ export async function seedCatalog(pool: Pool): Promise<number> {
           product.popular ?? false, product.referenceImage ?? false, product.requiresConsultation ?? false,
         ],
       );
+      if (!result.rows.length) continue;
+      inserted += 1;
       const productId = result.rows[0].id;
       const category = await client.query<{ id: string }>('SELECT id FROM categories WHERE slug = $1', [categorySlugs[product.category]]);
-      await client.query('DELETE FROM product_categories WHERE product_id = $1', [productId]);
       await client.query(
         'INSERT INTO product_categories (product_id, category_id) VALUES ($1, $2)',
         [productId, category.rows[0].id],
       );
-      await client.query('DELETE FROM product_images WHERE product_id = $1', [productId]);
       for (const [index, path] of (product.images ?? [product.image]).entries()) {
         await client.query(
           'INSERT INTO product_images (product_id, image_path, alt_text, sort_order) VALUES ($1, $2, $3, $4)',
@@ -53,6 +50,6 @@ export async function seedCatalog(pool: Pool): Promise<number> {
         );
       }
     }
+    return inserted;
   });
-  return products.length;
 }

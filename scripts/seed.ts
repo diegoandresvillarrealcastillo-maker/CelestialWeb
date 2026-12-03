@@ -6,7 +6,8 @@ const env = loadEnv();
 const pool = createPool(env);
 
 try {
-  console.log(`Seeded ${await seedCatalog(pool)} products`);
+  const inserted = await seedCatalog(pool);
+  console.log(inserted ? `Seeded ${inserted} new products` : 'Catalog already seeded, nothing to insert');
 } finally {
   await pool.end();
 }

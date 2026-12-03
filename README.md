@@ -31,7 +31,7 @@ Para probar el panel localmente, crea las dos cuentas con `npm run admin:provisi
 | `npm run test:e2e` | Flujos de compra y administración en el navegador sobre una pila desechable (necesita `TEST_DATABASE_URL`) |
 | `npm run build` / `npm run build:api` | Builds de producción |
 | `npm run db:migrate` | Aplica migraciones serializadas con advisory lock |
-| `npm run db:seed` | Reconcilia el catálogo de 22 productos |
+| `npm run db:seed` | Inserta los productos del catálogo que falten (22 en total). No toca los que ya existen, así que no revierte lo que se editó en el panel |
 | `npm run db:verify` | Prueba migraciones concurrentes, seed idempotente, RLS y restricciones en una base temporal |
 | `npm run admin:provision` | Crea o actualiza uno de los dos administradores |
 | `npm run security:audit` | Auditoría npm de nivel alto |
