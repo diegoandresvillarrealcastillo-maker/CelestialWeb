@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { HttpError } from '../http/errors.js';
 import { searchLimit } from '../middleware/limits.js';
 import type { ProductService } from '../services/contracts.js';
-import { productQuerySchema } from '../validators/schemas.js';
+import { productQuerySchema } from '../../shared/schemas.js';
 
 export function productRoutes(service: ProductService) {
   const router = Router();

@@ -233,8 +233,3 @@ export const catalogFacts = {
     'Recorta un poco el pabilo antes de volver a encenderla.',
   ],
 };
-
-export const formatCop = (value: number) =>
-  new Intl.NumberFormat('es-CO', {
-    style: 'currency', currency: 'COP', maximumFractionDigits: 0,
-  }).format(value);

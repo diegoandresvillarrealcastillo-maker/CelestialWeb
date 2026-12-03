@@ -5,7 +5,7 @@ import { loginLimit, recoveryLimit } from '../middleware/limits.js';
 import type { AuthService } from '../services/contracts.js';
 import {
   changePasswordSchema, forgotPasswordSchema, loginSchema, profileSchema, resetPasswordSchema,
-} from '../validators/schemas.js';
+} from '../../shared/schemas.js';
 
 const meta = (request: { ip?: string; get(name: string): string | undefined }) => ({
   ip: request.ip ?? 'unknown', userAgent: request.get('user-agent'),

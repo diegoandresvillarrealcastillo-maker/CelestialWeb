@@ -1,6 +1,8 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { AppEnv } from '../config/env.js';
+import { formatCop } from '../../shared/format.js';
+import { stableJson } from '../../shared/stable-json.js';
 import { inTransaction, setDbContext, withAuthContext } from '../database/pool.js';
 import { HttpError } from '../http/errors.js';
 import { hashToken, safeTokenMatch } from '../security/tokens.js';
@@ -34,19 +36,6 @@ type StoredOrderResponse = {
   subtotalCop: number; discountCop: number; shippingCop: number; totalCop: number;
   shippingConfirmed: boolean; shippingNotice: string; items: OrderLineResponse[];
 };
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.entries(value as Record<string, unknown>).sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, nested]) => `${JSON.stringify(key)}:${stableJson(nested)}`).join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
-
-function formatCop(value: number) {
-  return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
-}
 
 function guestOrderToken(secret: string, orderId: string, keyHash: string) {
   return createHmac('sha256', secret).update(`guest-order:${orderId}:${keyHash}`).digest('base64url');

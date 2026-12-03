@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { formatCop } from '@/data/catalog';
+import { formatCop } from '@/shared/format';
 import { fetchWithTimeout, readJson } from '@/lib/client-http';
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';

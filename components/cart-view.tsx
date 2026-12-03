@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { formatCop } from '@/data/catalog';
+import { formatCop } from '@/shared/format';
+import { stableJson } from '@/shared/stable-json';
+import { isUuid } from '@/shared/uuid';
 import { fetchWithTimeout, readJson } from '@/lib/client-http';
 import { useCart } from './cart-provider';
 
@@ -14,15 +16,6 @@ type CreatedOrder = {
 };
 type PaymentSettings = { bankKey: string | null; accountHolder: string | null; qrImageUrl: string | null; instructions: string | null };
 const confirmationKey = 'celestial.checkout.confirmation';
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.entries(value as Record<string, unknown>).sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, nested]) => `${JSON.stringify(key)}:${stableJson(nested)}`).join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
 
 export function CartView() {
   const { items, subtotalCop, removeItem, setQuantity, clear } = useCart();
@@ -57,7 +50,7 @@ export function CartView() {
     try {
       const stored = JSON.parse(sessionStorage.getItem(confirmationKey) ?? 'null') as { order?: CreatedOrder; expiresAt?: number } | null;
       if (stored?.order && typeof stored.expiresAt === 'number' && stored.expiresAt > Date.now()
-        && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(stored.order.id)
+        && isUuid(stored.order.id)
         && stored.order.guestToken?.length >= 32 && stored.order.guestToken.length <= 200
         && stored.order.whatsappUrl?.startsWith('https://wa.me/')) {
         queueMicrotask(() => {

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { CatalogProduct } from '@/data/catalog';
-import { formatCop } from '@/data/catalog';
+import { formatCop } from '@/shared/format';
 import { useCart } from './cart-provider';
 import { whatsappUrl } from '@/lib/site-config';
 

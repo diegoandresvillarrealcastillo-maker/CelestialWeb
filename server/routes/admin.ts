@@ -4,10 +4,11 @@ import { requireAuth, requireCsrf, requireRole } from '../middleware/auth.js';
 import { adminLimit } from '../middleware/limits.js';
 import { imageUpload as upload } from '../middleware/upload.js';
 import type { AdminService } from '../services/contracts.js';
-import { adminOrderNotificationQuerySchema, adminOrderUpdateSchema, adminPaymentDecisionSchema, adminProductSchema, adminCategorySchema, adminPromotionSchema, adminShippingSchema, paymentSettingsSchema } from '../validators/schemas.js';
+import { isUuid } from '../../shared/uuid.js';
+import { adminOrderNotificationQuerySchema, adminOrderUpdateSchema, adminPaymentDecisionSchema, adminProductSchema, adminCategorySchema, adminPromotionSchema, adminShippingSchema, paymentSettingsSchema } from '../../shared/schemas.js';
 
 const uuid = (value: string) => {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new HttpError(404, 'Recurso no encontrado.', 'NOT_FOUND');
+  if (!isUuid(value)) throw new HttpError(404, 'Recurso no encontrado.', 'NOT_FOUND');
   return value;
 };
 
