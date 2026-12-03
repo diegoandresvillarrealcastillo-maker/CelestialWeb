@@ -4,8 +4,9 @@ import { HttpError } from '../../server/http/errors.js';
 import { PostgresAdminService } from '../../server/services/admin-service.js';
 import { PostgresOrderService } from '../../server/services/order-service.js';
 import {
-  createAdminAuth, createTestDatabase, guestOrderInput, receiptFile, stubStorage, type TestDatabase,
+  createAdminAuth, createTestDatabase, guestOrderInput, receiptFile, type TestDatabase,
 } from './helpers/test-database.js';
+import { stubStorage } from './helpers/storage-stub.js';
 
 /**
  * Characterization tests: they pin what PostgresOrderService does today against a

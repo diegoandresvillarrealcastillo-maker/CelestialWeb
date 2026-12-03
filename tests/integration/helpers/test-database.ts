@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { Pool } from 'pg';
-import { vi } from 'vitest';
 import { applyMigrations } from '../../../scripts/lib/migrate.js';
 import { seedCatalog } from '../../../scripts/lib/seed.js';
 import { loadEnv, type AppEnv } from '../../../server/config/env.js';
@@ -30,6 +29,8 @@ export type TestDatabase = {
   ownerPool: Pool;
   /** Restricted connection used by the services under test. */
   appPool: Pool;
+  /** Connection strings behind the two pools, for processes that need their own (the e2e stack). */
+  urls: { owner: string; app: string };
   close(): Promise<void>;
 };
 
@@ -114,6 +115,7 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     env: serviceEnv(appUrl.toString()),
     ownerPool,
     appPool,
+    urls: { owner: ownerUrl.toString(), app: appUrl.toString() },
     async close() {
       await Promise.allSettled([appPool.end(), ownerPool.end()]);
       await dropDatabase();
@@ -123,12 +125,18 @@ export async function createTestDatabase(): Promise<TestDatabase> {
 
 let adminCounter = 0;
 
-/** Inserts an active administrator and returns the auth context services expect. */
-export async function createAdminAuth(ownerPool: Pool): Promise<AuthContext> {
-  const email = `admin-${Date.now()}-${adminCounter += 1}@example.test`;
+/**
+ * Inserts an active administrator and returns the auth context services expect.
+ * Pass a real `passwordHash` (and `email`) when something must actually log in.
+ */
+export async function createAdminAuth(
+  ownerPool: Pool,
+  options: { email?: string; passwordHash?: string } = {},
+): Promise<AuthContext> {
+  const email = options.email ?? `admin-${Date.now()}-${adminCounter += 1}@example.test`;
   const user = await ownerPool.query<{ id: string }>(
-    "INSERT INTO users (email, password_hash, email_verified_at) VALUES ($1, 'not-a-real-hash', now()) RETURNING id",
-    [email],
+    "INSERT INTO users (email, password_hash, email_verified_at) VALUES ($1, $2, now()) RETURNING id",
+    [email, options.passwordHash ?? 'not-a-real-hash'],
   );
   const userId = user.rows[0].id;
   await ownerPool.query("INSERT INTO profiles (user_id, full_name) VALUES ($1, 'Admin de pruebas')", [userId]);
@@ -157,20 +165,3 @@ export const receiptFile = {
   mimetype: 'image/png',
   originalname: 'comprobante.png',
 };
-
-/**
- * Replaces global fetch so Supabase Storage calls (receipt upload, signed URLs)
- * succeed without network. Returns the list of URLs requested.
- */
-export function stubStorage(): string[] {
-  const requested: string[] = [];
-  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
-    requested.push(url);
-    if (url.includes('/object/sign/')) {
-      return new Response(JSON.stringify({ signedURL: '/object/sign/payment-receipts/test?token=t' }), { status: 200 });
-    }
-    return new Response('{}', { status: 200 });
-  }));
-  return requested;
-}

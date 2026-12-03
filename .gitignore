@@ -50,3 +50,8 @@ next-env.d.ts
 /uploads/
 /Claude outputs/
 tsconfig.tsbuildinfo
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/

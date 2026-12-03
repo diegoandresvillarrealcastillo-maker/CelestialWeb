@@ -8,8 +8,9 @@ import { PostgresAdminService } from '../../server/services/admin-service.js';
 import { PostgresOrderService } from '../../server/services/order-service.js';
 import type { AuthContext } from '../../server/types.js';
 import {
-  createAdminAuth, createTestDatabase, guestOrderInput, receiptFile, stubStorage, type TestDatabase,
+  createAdminAuth, createTestDatabase, guestOrderInput, receiptFile, type TestDatabase,
 } from './helpers/test-database.js';
+import { stubStorage } from './helpers/storage-stub.js';
 
 /**
  * The storefront and the admin panel infer their types from shared/contracts.ts.
