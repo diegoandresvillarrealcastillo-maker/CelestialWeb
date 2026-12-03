@@ -23,7 +23,8 @@
     "db:verify": "node --env-file=.env --import tsx scripts/verify-database.ts",
     "admin:provision": "node --env-file=.env --import tsx scripts/provision-admin.ts",
     "setup:local-db": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/configure-local-postgres.ps1",
-    "security:audit": "npm audit --audit-level=high"
+    "security:audit": "npm audit --audit-level=high",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "argon2": "^0.45.1",
