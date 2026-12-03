@@ -2,29 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import type {
+  AdminOrder as Order, AdminOverview as Overview, AdminProduct as Product, Category, PaymentSettings, Promotion,
+} from '@/shared/schemas';
 import { formatCop } from '@/shared/format';
 import { fetchWithTimeout, readJson } from '@/lib/client-http';
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 type Tab = 'overview' | 'products' | 'orders' | 'categories' | 'promotions' | 'payment-settings';
-type Product = {
-  id: string; slug: string; name: string; description: string; priceCop: number;
-  priceMaxCop?: number | null; priceLabel?: string | null; image: string;
-  dimensions?: string | null; weight?: string | null; availability: string;
-  colors: string[]; fragrances: string[]; options: string[]; optionPrices: Record<string, number>; features: string[];
-  collection: 'general' | 'navidad'; featured: boolean; popular: boolean;
-  active: boolean; requiresConsultation: boolean; categories: string[];
-};
-type Order = {
-  id: string; orderNumber: string; status: string; paymentStatus: string; receiptUrl: string | null;
-  subtotalCop: number; shippingCop: number; shippingConfirmed: boolean; totalCop: number;
-  email: string; customerName?: string; isGuest: boolean; createdAt: string;
-  shippingAddress: { fullName: string; phone: string; address: string; city: string; notes?: string };
-  customerNote?: string | null;
-  items: Array<{ productName: string; quantity: number; unitPriceCop: number; lineTotalCop: number; selectedOptions: Record<string, string> }>;
-};
-type PaymentSettings = { bankKey: string | null; accountHolder: string | null; qrImageUrl: string | null; instructions: string | null };
-
 const paymentStatusLabel: Record<string, string> = {
   pending: 'Pendiente de pago', pending_verification: 'Pago pendiente de verificación',
   verified: 'Pago verificado', rejected: 'Pago rechazado',
@@ -44,9 +29,6 @@ const orderTransitions: Record<string, string[]> = {
   preparing: ['shipped', 'cancelled'], shipped: ['completed', 'cancelled'], completed: [], cancelled: [],
 };
 class AdminSessionError extends Error {}
-type Category = { id: string; slug: string; name: string; description?: string | null; active: boolean; sortOrder: number };
-type Promotion = { id: string; name: string; code?: string | null; kind: 'percentage' | 'fixed' | 'bundle'; configuration: Record<string, string | number | boolean>; active: boolean };
-type Overview = { activeProducts: number; pendingOrders: number; pendingPaymentVerification: number; ordersToday: number; confirmedRevenueCop: number };
 
 export function AdminDashboard() {
   const [tab, setTab] = useState<Tab>('overview');

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import type { CreatedGuestOrder as CreatedOrder, PaymentSettings } from '@/shared/schemas';
 import { formatCop } from '@/shared/format';
 import { stableJson } from '@/shared/stable-json';
 import { isUuid } from '@/shared/uuid';
@@ -10,11 +11,6 @@ import { useCart } from './cart-provider';
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-type CreatedOrder = {
-  id: string; orderNumber: string; subtotalCop: number; shippingCop: number; totalCop: number;
-  status: string; paymentStatus: string; shippingConfirmed: boolean; guestToken: string; whatsappUrl: string;
-};
-type PaymentSettings = { bankKey: string | null; accountHolder: string | null; qrImageUrl: string | null; instructions: string | null };
 const confirmationKey = 'celestial.checkout.confirmation';
 
 export function CartView() {

@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+/**
+ * Everything that crosses the wire between the storefront, the admin panel and
+ * the API, written once as zod schemas: what the API accepts (requests) and what
+ * it returns (responses).
+ *
+ * This module imports only zod. Keep it that way: the server resolves relative
+ * imports with NodeNext (explicit `.js`) while the Next.js bundler cannot resolve
+ * `.js` to `.ts`, so an import between shared files would break one of the two.
+ * The browser imports types from here (`import type`), so nothing ships in the
+ * bundle unless a component imports a schema as a value on purpose.
+ */
+
+// ---------------------------------------------------------------- Requests
+
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string()
   .min(12, 'Usa al menos 12 caracteres.')
@@ -74,8 +88,11 @@ export const adminProductSchema = z.object({
   categoryId: z.string().uuid().optional(),
 }).strict();
 
+export const orderStatusSchema = z.enum(['pending', 'confirmed', 'preparing', 'shipped', 'completed', 'cancelled']);
+export const paymentStatusSchema = z.enum(['pending', 'pending_verification', 'verified', 'rejected']);
+
 export const adminOrderUpdateSchema = z.object({
-  status: z.enum(['pending', 'confirmed', 'preparing', 'shipped', 'completed', 'cancelled']),
+  status: orderStatusSchema,
 }).strict();
 
 export const adminShippingSchema = z.object({
@@ -116,3 +133,142 @@ export const adminPromotionSchema = z.object({
   endsAt: z.string().datetime().nullable().optional(),
   active: z.literal(false).default(false),
 }).strict();
+
+// --------------------------------------------------------------- Responses
+
+/**
+ * Responses: what the API returns.
+ *
+ * - The storefront and the admin panel infer their types from them with
+ *   `import type`, so nothing here ships in the browser bundle.
+ * - tests/integration/contracts.test.ts parses the real output of the services
+ *   against them (after a JSON round trip, exactly as it travels), so a change
+ *   on the server that would break a client fails in CI instead of in the panel.
+ *
+ * Objects are not strict on purpose: the server may add fields without breaking
+ * clients, but it may not remove or retype one.
+ */
+
+export const orderLineResponse = z.object({
+  productName: z.string(),
+  quantity: z.number().int(),
+  selectedOptions: z.record(z.string(), z.string()),
+  unitPriceCop: z.number().int(),
+  lineTotalCop: z.number().int(),
+});
+
+const shippingAddressResponse = z.object({
+  fullName: z.string(), phone: z.string(), address: z.string(), city: z.string(), notes: z.string().optional(),
+});
+
+/** What POST /orders returns. `guestToken` exists only for orders without an account. */
+export const createdOrderResponse = z.object({
+  id: z.string(),
+  orderNumber: z.string(),
+  createdAt: z.string(),
+  status: orderStatusSchema,
+  paymentStatus: paymentStatusSchema,
+  currency: z.string(),
+  subtotalCop: z.number().int(),
+  discountCop: z.number().int(),
+  shippingCop: z.number().int(),
+  totalCop: z.number().int(),
+  shippingConfirmed: z.boolean(),
+  shippingNotice: z.string(),
+  items: z.array(orderLineResponse),
+  whatsappUrl: z.string(),
+  guestToken: z.string().optional(),
+});
+export const createdGuestOrderResponse = createdOrderResponse.required({ guestToken: true });
+
+export const paymentSettingsResponse = z.object({
+  bankKey: z.string().nullable(),
+  accountHolder: z.string().nullable(),
+  qrImageUrl: z.string().nullable(),
+  instructions: z.string().nullable(),
+});
+
+export const adminOrderResponse = z.object({
+  id: z.string(),
+  orderNumber: z.string(),
+  status: orderStatusSchema,
+  paymentStatus: paymentStatusSchema,
+  receiptUrl: z.string().nullable(),
+  subtotalCop: z.number().int(),
+  shippingCop: z.number().int(),
+  totalCop: z.number().int(),
+  shippingConfirmed: z.boolean(),
+  createdAt: z.string(),
+  email: z.string(),
+  customerName: z.string().nullable(),
+  isGuest: z.boolean(),
+  shippingAddress: shippingAddressResponse,
+  customerNote: z.string().nullable(),
+  items: z.array(orderLineResponse),
+});
+
+export const adminProductResponse = z.object({
+  id: z.string(),
+  externalId: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string(),
+  priceCop: z.number().int(),
+  priceMaxCop: z.number().int().nullable(),
+  priceLabel: z.string().nullable(),
+  image: z.string(),
+  dimensions: z.string().nullable(),
+  weight: z.string().nullable(),
+  colors: z.array(z.string()),
+  fragrances: z.array(z.string()),
+  options: z.array(z.string()),
+  optionPrices: z.record(z.string(), z.number().int()),
+  features: z.array(z.string()),
+  availability: z.string(),
+  collection: z.enum(['general', 'navidad']),
+  featured: z.boolean(),
+  popular: z.boolean(),
+  referenceImage: z.boolean(),
+  requiresConsultation: z.boolean(),
+  active: z.boolean(),
+  categories: z.array(z.string()),
+  images: z.array(z.object({ path: z.string(), alt: z.string().nullable(), order: z.number().int() })),
+});
+
+export const categoryResponse = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  active: z.boolean(),
+  sortOrder: z.number().int(),
+});
+
+export const promotionResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  code: z.string().nullable(),
+  kind: z.enum(['percentage', 'fixed', 'bundle']),
+  configuration: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])),
+  startsAt: z.string().nullable(),
+  endsAt: z.string().nullable(),
+  active: z.boolean(),
+});
+
+export const adminOverviewResponse = z.object({
+  activeProducts: z.number().int(),
+  pendingOrders: z.number().int(),
+  pendingPaymentVerification: z.number().int(),
+  ordersToday: z.number().int(),
+  confirmedRevenueCop: z.number().int(),
+});
+
+export type OrderLine = z.infer<typeof orderLineResponse>;
+export type CreatedOrder = z.infer<typeof createdOrderResponse>;
+export type CreatedGuestOrder = z.infer<typeof createdGuestOrderResponse>;
+export type PaymentSettings = z.infer<typeof paymentSettingsResponse>;
+export type AdminOrder = z.infer<typeof adminOrderResponse>;
+export type AdminProduct = z.infer<typeof adminProductResponse>;
+export type Category = z.infer<typeof categoryResponse>;
+export type Promotion = z.infer<typeof promotionResponse>;
+export type AdminOverview = z.infer<typeof adminOverviewResponse>;
