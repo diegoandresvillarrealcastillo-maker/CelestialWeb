@@ -3,7 +3,7 @@ import type { AppEnv } from '../config/env.js';
 import type { AuthContext } from '../types.js';
 
 export function createPool(env: AppEnv, timeouts: { statement?: number; query?: number } = {}) {
-  return new Pool({
+  const pool = new Pool({
     connectionString: env.DATABASE_URL,
     max: 12,
     idleTimeoutMillis: 30_000,
@@ -15,6 +15,18 @@ export function createPool(env: AppEnv, timeouts: { statement?: number; query?: 
       : undefined,
     application_name: 'celestial-api',
   });
+
+  // An idle client that loses its connection (database restart, pooler timeout,
+  // network blip) makes the pool emit 'error'. Without a listener Node treats it
+  // as an uncaught exception and the API exits. The pool already discards that
+  // client and opens a new one on demand, so log it and carry on. Only message
+  // and code are logged: the error object references the client, which holds
+  // the connection settings.
+  pool.on('error', (error: Error & { code?: string }) => {
+    console.error(JSON.stringify({ level: 50, msg: 'idle database connection failed', code: error.code, error: error.message }));
+  });
+
+  return pool;
 }
 
 export async function inTransaction<T>(pool: Pool, callback: (client: PoolClient) => Promise<T>) {
